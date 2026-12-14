@@ -1,0 +1,6 @@
+{
+  "name": "Deadzone City",
+  "description": "First-person zombie shooter in a city center with drivable vehicles, realistic weapon physics & reload animations, detailed weapon customization, custom multiplayer lobbies, voice chat, and global rankings.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

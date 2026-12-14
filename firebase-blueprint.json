@@ -1,0 +1,139 @@
+{
+  "entities": {
+    "RankingProfile": {
+      "title": "RankingProfile",
+      "description": "Public non-PII player combat ranking and career statistics",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated user UID" },
+        "callsign": { "type": "string", "description": "Player combat callsign (2-24 chars)" },
+        "rankPoints": { "type": "integer", "description": "Competitive Rank Points (RP)" },
+        "kills": { "type": "integer", "description": "Total zombie eliminations" },
+        "headshots": { "type": "integer", "description": "Total critical headshots" },
+        "bestWave": { "type": "integer", "description": "Highest wave survived" },
+        "matchesPlayed": { "type": "integer", "description": "Total matches played" },
+        "wins": { "type": "integer", "description": "Total victories / extractions" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "callsign", "rankPoints", "kills", "headshots", "bestWave", "matchesPlayed", "wins", "createdAt", "updatedAt"]
+    },
+    "WeaponLoadout": {
+      "title": "WeaponLoadout",
+      "description": "Player customized weapon attachments and camo skin per firearm",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner user UID" },
+        "weaponId": { "type": "string", "description": "Weapon identifier" },
+        "opticId": { "type": "string", "description": "Equipped optic attachment ID" },
+        "muzzleId": { "type": "string", "description": "Equipped muzzle attachment ID" },
+        "magazineId": { "type": "string", "description": "Equipped magazine attachment ID" },
+        "underbarrelId": { "type": "string", "description": "Equipped underbarrel attachment ID" },
+        "skinId": { "type": "string", "description": "Equipped weapon camo/skin ID" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "weaponId", "opticId", "muzzleId", "magazineId", "underbarrelId", "skinId", "createdAt", "updatedAt"]
+    },
+    "Lobby": {
+      "title": "Lobby",
+      "description": "Custom multiplayer zombie survival lobby",
+      "type": "object",
+      "properties": {
+        "hostId": { "type": "string", "description": "Lobby host UID" },
+        "hostCallsign": { "type": "string", "description": "Host callsign" },
+        "name": { "type": "string", "description": "Custom lobby name" },
+        "roomCode": { "type": "string", "description": "Uppercase room code matching lobbyId" },
+        "mode": { "type": "string", "enum": ["survival", "rampage", "outbreak"] },
+        "difficulty": { "type": "string", "enum": ["recruit", "veteran", "nightmare"] },
+        "maxPlayers": { "type": "integer" },
+        "privateRoom": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["waiting", "playing", "finished"] },
+        "memberUids": { "type": "array", "description": "Max 4 joined member UIDs" },
+        "wave": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostId", "hostCallsign", "name", "roomCode", "mode", "difficulty", "maxPlayers", "privateRoom", "status", "memberUids", "wave", "createdAt", "updatedAt"]
+    },
+    "LobbyMember": {
+      "title": "LobbyMember",
+      "description": "Real-time multiplayer squad member telemetry, weapon loadout, and voice indicator",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "callsign": { "type": "string" },
+        "weaponId": { "type": "string" },
+        "skinId": { "type": "string" },
+        "ready": { "type": "boolean" },
+        "speaking": { "type": "boolean" },
+        "inVehicle": { "type": "boolean" },
+        "alive": { "type": "boolean" },
+        "posX": { "type": "number" },
+        "posZ": { "type": "number" },
+        "angle": { "type": "number" },
+        "hp": { "type": "integer" },
+        "kills": { "type": "integer" },
+        "score": { "type": "integer" },
+        "squadUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "callsign", "weaponId", "skinId", "ready", "speaking", "inVehicle", "alive", "posX", "posZ", "angle", "hp", "kills", "score", "squadUids", "createdAt", "updatedAt"]
+    },
+    "VoicePacket": {
+      "title": "VoicePacket",
+      "description": "Real-time compressed voice chat audio frame scoped to lobby members",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "callsign": { "type": "string" },
+        "seq": { "type": "integer" },
+        "audioBase64": { "type": "string" },
+        "squadUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "callsign", "seq", "audioBase64", "squadUids", "createdAt", "updatedAt"]
+    },
+    "LobbyMessage": {
+      "title": "LobbyMessage",
+      "description": "Squad tactical text chat message inside a lobby",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "callsign": { "type": "string" },
+        "text": { "type": "string" },
+        "squadUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "callsign", "text", "squadUids", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/rankings/{userId}": {
+      "schema": { "$ref": "#/entities/RankingProfile" },
+      "description": "Global player ranking profiles without PII"
+    },
+    "/users/{userId}/loadouts/{weaponId}": {
+      "schema": { "$ref": "#/entities/WeaponLoadout" },
+      "description": "User-private customized weapon loadouts"
+    },
+    "/lobbies/{lobbyId}": {
+      "schema": { "$ref": "#/entities/Lobby" },
+      "description": "Custom multiplayer zombie lobbies"
+    },
+    "/lobbies/{lobbyId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/LobbyMember" },
+      "description": "Live squad member state and coordinates"
+    },
+    "/lobbies/{lobbyId}/voice/{speakerId}": {
+      "schema": { "$ref": "#/entities/VoicePacket" },
+      "description": "Squad voice chat audio frames"
+    },
+    "/lobbies/{lobbyId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/LobbyMessage" },
+      "description": "Lobby tactical squad chat messages"
+    }
+  }
+}

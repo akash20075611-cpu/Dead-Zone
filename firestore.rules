@@ -1,0 +1,284 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidRanking(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.callsign is string && data.callsign.size() >= 2 && data.callsign.size() <= 24 &&
+             data.rankPoints is int && data.rankPoints >= 0 && data.rankPoints <= 1000000 &&
+             data.kills is int && data.kills >= 0 && data.kills <= 10000000 &&
+             data.headshots is int && data.headshots >= 0 && data.headshots <= 10000000 &&
+             data.bestWave is int && data.bestWave >= 0 && data.bestWave <= 9999 &&
+             data.matchesPlayed is int && data.matchesPlayed >= 0 && data.matchesPlayed <= 1000000 &&
+             data.wins is int && data.wins >= 0 && data.wins <= 1000000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLoadout(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.weaponId is string && data.weaponId.size() >= 2 && data.weaponId.size() <= 32 &&
+             data.opticId is string && data.opticId.size() >= 2 && data.opticId.size() <= 32 &&
+             data.muzzleId is string && data.muzzleId.size() >= 2 && data.muzzleId.size() <= 32 &&
+             data.magazineId is string && data.magazineId.size() >= 2 && data.magazineId.size() <= 32 &&
+             data.underbarrelId is string && data.underbarrelId.size() >= 2 && data.underbarrelId.size() <= 32 &&
+             data.skinId is string && data.skinId.size() >= 2 && data.skinId.size() <= 32 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLobby(data) {
+      return data.hostId is string && data.hostId.size() >= 1 && data.hostId.size() <= 128 &&
+             data.hostCallsign is string && data.hostCallsign.size() >= 2 && data.hostCallsign.size() <= 24 &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 40 &&
+             data.roomCode is string && data.roomCode.size() >= 4 && data.roomCode.size() <= 12 &&
+             data.mode in ['survival', 'rampage', 'outbreak'] &&
+             data.difficulty in ['recruit', 'veteran', 'nightmare'] &&
+             data.maxPlayers is int && data.maxPlayers >= 2 && data.maxPlayers <= 4 &&
+             data.privateRoom is bool &&
+             data.status in ['waiting', 'playing', 'finished'] &&
+             data.memberUids is list && data.memberUids.size() <= 4 &&
+             (data.memberUids.size() == 0 || data.memberUids[0] is string) &&
+             data.wave is int && data.wave >= 1 && data.wave <= 999 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLobbyMember(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.callsign is string && data.callsign.size() >= 2 && data.callsign.size() <= 24 &&
+             data.weaponId is string && data.weaponId.size() >= 2 && data.weaponId.size() <= 32 &&
+             data.skinId is string && data.skinId.size() >= 2 && data.skinId.size() <= 32 &&
+             data.ready is bool &&
+             data.speaking is bool &&
+             data.inVehicle is bool &&
+             data.alive is bool &&
+             (data.posX is int || data.posX is float) &&
+             (data.posZ is int || data.posZ is float) &&
+             (data.angle is int || data.angle is float) &&
+             data.hp is int && data.hp >= 0 && data.hp <= 200 &&
+             data.kills is int && data.kills >= 0 && data.kills <= 100000 &&
+             data.score is int && data.score >= 0 && data.score <= 10000000 &&
+             data.squadUids is list && data.squadUids.size() >= 1 && data.squadUids.size() <= 4 &&
+             data.squadUids[0] is string &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidVoicePacket(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.callsign is string && data.callsign.size() >= 2 && data.callsign.size() <= 24 &&
+             data.seq is int && data.seq >= 0 &&
+             data.audioBase64 is string && data.audioBase64.size() <= 32768 &&
+             data.squadUids is list && data.squadUids.size() >= 1 && data.squadUids.size() <= 4 &&
+             data.squadUids[0] is string &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLobbyMessage(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.callsign is string && data.callsign.size() >= 2 && data.callsign.size() <= 24 &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 200 &&
+             data.squadUids is list && data.squadUids.size() >= 1 && data.squadUids.size() <= 4 &&
+             data.squadUids[0] is string &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    // 1. Global Rankings (Public non-PII leaderboard; write restricted to owner)
+    match /rankings/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn() && resource.data.rankPoints >= 0;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'callsign', 'rankPoints', 'kills', 'headshots', 'bestWave', 'matchesPlayed', 'wins', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'callsign', 'rankPoints', 'kills', 'headshots', 'bestWave', 'matchesPlayed', 'wins', 'createdAt', 'updatedAt']) &&
+                       isValidRanking(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidRanking(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['callsign', 'rankPoints', 'kills', 'headshots', 'bestWave', 'matchesPlayed', 'wins', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // 2. Owner-only Weapon Customization Loadouts
+    match /users/{userId}/loadouts/{weaponId} {
+      allow get: if isSignedIn() && isValidId(weaponId) && request.auth.uid == userId;
+      allow list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       isValidId(weaponId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().weaponId == weaponId &&
+                       incoming().keys().hasAll(['userId', 'weaponId', 'opticId', 'muzzleId', 'magazineId', 'underbarrelId', 'skinId', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'weaponId', 'opticId', 'muzzleId', 'magazineId', 'underbarrelId', 'skinId', 'createdAt', 'updatedAt']) &&
+                       isValidLoadout(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(weaponId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == existing().userId &&
+                       incoming().weaponId == existing().weaponId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidLoadout(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['opticId', 'muzzleId', 'magazineId', 'underbarrelId', 'skinId', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(weaponId) && request.auth.uid == userId;
+    }
+
+    // 3. Custom Multiplayer Lobbies
+    match /lobbies/{lobbyId} {
+      allow get: if isSignedIn() && isValidId(lobbyId);
+      allow list: if isSignedIn() && (resource.data.privateRoom == false || request.auth.uid in resource.data.memberUids);
+
+      allow create: if isSignedIn() &&
+                       isValidId(lobbyId) &&
+                       incoming().hostId == request.auth.uid &&
+                       incoming().roomCode == lobbyId &&
+                       request.auth.uid in incoming().memberUids &&
+                       incoming().memberUids.size() == 1 &&
+                       incoming().status == 'waiting' &&
+                       incoming().keys().hasAll(['hostId', 'hostCallsign', 'name', 'roomCode', 'mode', 'difficulty', 'maxPlayers', 'privateRoom', 'status', 'memberUids', 'wave', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['hostId', 'hostCallsign', 'name', 'roomCode', 'mode', 'difficulty', 'maxPlayers', 'privateRoom', 'status', 'memberUids', 'wave', 'createdAt', 'updatedAt']) &&
+                       isValidLobby(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(lobbyId) &&
+                       isValidLobby(incoming()) &&
+                       incoming().hostId == existing().hostId &&
+                       incoming().roomCode == existing().roomCode &&
+                       incoming().createdAt == existing().createdAt &&
+                       existing().status != 'finished' && (
+                         // Action: Join Lobby
+                         (existing().status == 'waiting' &&
+                          existing().memberUids.size() < existing().maxPlayers &&
+                          !(request.auth.uid in existing().memberUids) &&
+                          request.auth.uid in incoming().memberUids &&
+                          incoming().memberUids.size() == existing().memberUids.size() + 1 &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt'])) ||
+                         // Action: Leave Lobby
+                         (request.auth.uid in existing().memberUids &&
+                          !(request.auth.uid in incoming().memberUids) &&
+                          incoming().memberUids.size() == existing().memberUids.size() - 1 &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt'])) ||
+                         // Action: Host Start / Advance Wave / Finish
+                         (request.auth.uid == existing().hostId &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'wave', 'updatedAt']))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(lobbyId) && existing().hostId == request.auth.uid;
+
+      // 3a. Live Squad Member Telemetry
+      match /members/{memberId} {
+        allow get: if isSignedIn() && isValidId(lobbyId) && isValidId(memberId) && request.auth.uid in resource.data.squadUids;
+        allow list: if isSignedIn() && request.auth.uid in resource.data.squadUids;
+
+        allow create: if isSignedIn() &&
+                         isValidId(lobbyId) &&
+                         isValidId(memberId) &&
+                         memberId == request.auth.uid &&
+                         incoming().userId == request.auth.uid &&
+                         request.auth.uid in incoming().squadUids &&
+                         incoming().keys().hasAll(['userId', 'callsign', 'weaponId', 'skinId', 'ready', 'speaking', 'inVehicle', 'alive', 'posX', 'posZ', 'angle', 'hp', 'kills', 'score', 'squadUids', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'callsign', 'weaponId', 'skinId', 'ready', 'speaking', 'inVehicle', 'alive', 'posX', 'posZ', 'angle', 'hp', 'kills', 'score', 'squadUids', 'createdAt', 'updatedAt']) &&
+                         isValidLobbyMember(incoming()) &&
+                         exists(/databases/$(database)/documents/lobbies/$(lobbyId)) &&
+                         request.auth.uid in get(/databases/$(database)/documents/lobbies/$(lobbyId)).data.memberUids;
+
+        allow update: if isSignedIn() &&
+                         isValidId(lobbyId) &&
+                         isValidId(memberId) &&
+                         memberId == request.auth.uid &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         request.auth.uid in incoming().squadUids &&
+                         isValidLobbyMember(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['callsign', 'weaponId', 'skinId', 'ready', 'speaking', 'inVehicle', 'alive', 'posX', 'posZ', 'angle', 'hp', 'kills', 'score', 'squadUids', 'updatedAt']);
+
+        allow delete: if isSignedIn() && isValidId(lobbyId) && isValidId(memberId) && memberId == request.auth.uid;
+      }
+
+      // 3b. Squad Voice Frames
+      match /voice/{speakerId} {
+        allow get: if isSignedIn() && isValidId(lobbyId) && isValidId(speakerId) && request.auth.uid in resource.data.squadUids;
+        allow list: if isSignedIn() && request.auth.uid in resource.data.squadUids;
+
+        allow create: if isSignedIn() &&
+                         isValidId(lobbyId) &&
+                         isValidId(speakerId) &&
+                         speakerId == request.auth.uid &&
+                         incoming().userId == request.auth.uid &&
+                         request.auth.uid in incoming().squadUids &&
+                         incoming().keys().hasAll(['userId', 'callsign', 'seq', 'audioBase64', 'squadUids', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'callsign', 'seq', 'audioBase64', 'squadUids', 'createdAt', 'updatedAt']) &&
+                         isValidVoicePacket(incoming()) &&
+                         exists(/databases/$(database)/documents/lobbies/$(lobbyId)) &&
+                         request.auth.uid in get(/databases/$(database)/documents/lobbies/$(lobbyId)).data.memberUids;
+
+        allow update: if isSignedIn() &&
+                         isValidId(lobbyId) &&
+                         isValidId(speakerId) &&
+                         speakerId == request.auth.uid &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         request.auth.uid in incoming().squadUids &&
+                         isValidVoicePacket(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['callsign', 'seq', 'audioBase64', 'squadUids', 'updatedAt']);
+
+        allow delete: if isSignedIn() && isValidId(lobbyId) && isValidId(speakerId) && speakerId == request.auth.uid;
+      }
+
+      // 3c. Squad Tactical Chat Messages
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(lobbyId) && isValidId(messageId) && request.auth.uid in resource.data.squadUids;
+        allow list: if isSignedIn() && request.auth.uid in resource.data.squadUids;
+
+        allow create: if isSignedIn() &&
+                         isValidId(lobbyId) &&
+                         isValidId(messageId) &&
+                         incoming().userId == request.auth.uid &&
+                         request.auth.uid in incoming().squadUids &&
+                         incoming().keys().hasAll(['userId', 'callsign', 'text', 'squadUids', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'callsign', 'text', 'squadUids', 'createdAt']) &&
+                         isValidLobbyMessage(incoming()) &&
+                         exists(/databases/$(database)/documents/lobbies/$(lobbyId)) &&
+                         request.auth.uid in get(/databases/$(database)/documents/lobbies/$(lobbyId)).data.memberUids;
+
+        allow update, delete: if false;
+      }
+    }
+  }
+}
